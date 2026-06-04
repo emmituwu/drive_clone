@@ -67,7 +67,7 @@ export const createAccount = async ({
   if (existingUser) {
     return parseStringify({
       accountId: null,
-      error: "An account with this email already exists. Please sign in instead.",
+      error: "Ya existe una cuenta con este email. Iniciá sesión en su lugar.",
     })
   }
 
@@ -162,7 +162,7 @@ export const signInUser = async ({ email }: { email: string }) => {
       return parseStringify({ accountId: existingUser.accountId })
     }
 
-    return parseStringify({ accountId: null, error: "User not found" })
+    return parseStringify({ accountId: null, error: "Usuario no encontrado" })
   } catch (error) {
     handleError(error, "Failed to sign in user")
   }

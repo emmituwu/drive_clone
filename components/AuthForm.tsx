@@ -24,10 +24,13 @@ type FormType = "sign-in" | "sign-up";
 
 const authFormSchema = (formType: FormType) => {
   return z.object({
-    email: z.string().email(),
+    email: z.string().email({ message: "Ingresá un email válido" }),
     fullName:
       formType === "sign-up"
-        ? z.string().min(2).max(50)
+        ? z
+            .string()
+            .min(2, { message: "El nombre debe tener al menos 2 caracteres" })
+            .max(50, { message: "El nombre no puede superar 50 caracteres" })
         : z.string().optional(),
   });
 };
@@ -64,8 +67,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
           user && "error" in user && user.error
             ? String(user.error)
             : type === "sign-up"
-              ? "Failed to create account. Please try again."
-              : "Failed to sign in. Please try again.",
+              ? "No se pudo crear la cuenta. Intentá de nuevo."
+              : "No se pudo iniciar sesión. Intentá de nuevo.",
         );
         return;
       }
@@ -74,8 +77,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
     } catch {
       setErrorMessage(
         type === "sign-up"
-          ? "Failed to create account. Please try again."
-          : "Failed to sign in. Please try again.",
+          ? "No se pudo crear la cuenta. Intentá de nuevo."
+          : "No se pudo iniciar sesión. Intentá de nuevo.",
       );
     } finally {
       setIsLoading(false);
@@ -87,7 +90,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
           <h1 className="form-title">
-            {type === "sign-in" ? "Sign In" : "Sign Up"}
+            {type === "sign-in" ? "Iniciar sesión" : "Registrarse"}
           </h1>
           {type === "sign-up" && (
             <FormField
@@ -96,11 +99,11 @@ const AuthForm = ({ type }: { type: FormType }) => {
               render={({ field }) => (
                 <FormItem>
                   <div className="shad-form-item">
-                    <FormLabel className="shad-form-label">Full Name</FormLabel>
+                    <FormLabel className="shad-form-label">Nombre completo</FormLabel>
 
                     <FormControl>
                       <Input
-                        placeholder="Enter your full name"
+                        placeholder="Ingresá tu nombre completo"
                         className="shad-input"
                         {...field}
                       />
@@ -123,7 +126,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
                   <FormControl>
                     <Input
-                      placeholder="Enter your email"
+                      placeholder="Ingresá tu email"
                       className="shad-input"
                       {...field}
                     />
@@ -140,7 +143,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
             className="form-submit-button"
             disabled={isLoading}
           >
-            {type === "sign-in" ? "Sign In" : "Sign Up"}
+            {type === "sign-in" ? "Iniciar sesión" : "Registrarse"}
 
             {isLoading && (
               <Image
@@ -158,15 +161,15 @@ const AuthForm = ({ type }: { type: FormType }) => {
           <div className="body-2 flex justify-center">
             <p className="text-light-100">
               {type === "sign-in"
-                ? "Don't have an account?"
-                : "Already have an account?"}
+                ? "¿No tenés cuenta?"
+                : "¿Ya tenés cuenta?"}
             </p>
             <Link
               href={type === "sign-in" ? "/sign-up" : "/sign-in"}
               className="ml-1 font-medium text-brand"
             >
               {" "}
-              {type === "sign-in" ? "Sign Up" : "Sign In"}
+              {type === "sign-in" ? "Registrarse" : "Iniciar sesión"}
             </Link>
           </div>
         </form>

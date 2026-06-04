@@ -46,7 +46,7 @@ const OtpModal = ({
 
       if (result?.sessionId) router.push("/");
     } catch {
-      setErrorMessage("Invalid OTP. Please try again.");
+      setErrorMessage("Código inválido. Intentá de nuevo.");
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +59,7 @@ const OtpModal = ({
     try {
       await sendEmailOTP({ email, accountId });
     } catch {
-      setErrorMessage("Failed to resend OTP. Please try again.");
+      setErrorMessage("No se pudo reenviar el código. Intentá de nuevo.");
     } finally {
       setIsResending(false);
     }
@@ -70,7 +70,7 @@ const OtpModal = ({
       <AlertDialogContent className="shad-alert-dialog">
         <AlertDialogHeader className="relative flex flex-col items-center justify-center">
           <AlertDialogTitle className="h2 relative w-full text-center">
-            Enter Your OTP
+            Ingresá tu código OTP
             <Image
               src="/assets/icons/close-dark.svg"
               alt="close"
@@ -81,7 +81,7 @@ const OtpModal = ({
             />
           </AlertDialogTitle>
           <AlertDialogDescription className="subtitle-2 text-center text-light-100">
-            We&apos;ve sent a code to{" "}
+            Enviamos un código a{" "}
             <span className="pl-1 text-brand">{email}</span>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -108,7 +108,7 @@ const OtpModal = ({
             type="button"
             disabled={isLoading || password.length !== 6}
           >
-            Submit
+            Enviar
             {isLoading && (
               <Image
                 src="/assets/icons/loader.svg"
@@ -121,7 +121,7 @@ const OtpModal = ({
           </AlertDialogAction>
 
           <div className="subtitle-2 text-center text-light-100">
-            Didn&apos;t get a code?
+            ¿No recibiste el código?
             <Button
               type="button"
               variant="link"
@@ -129,7 +129,7 @@ const OtpModal = ({
               onClick={handleResendOtp}
               disabled={isResending}
             >
-              Click to resend
+              Hacé clic para reenviar
             </Button>
           </div>
         </div>

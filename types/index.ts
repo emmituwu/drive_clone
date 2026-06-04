@@ -13,8 +13,8 @@ export interface SearchParamProps {  params: Promise<{ type?: string }>;
 }
 
 
-export interface UploadFileProps {
-  file: File;
+export interface CreateFileRecordProps {
+  bucketField: string;
   ownerId: string;
   accountId: string;
   path: string;

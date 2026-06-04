@@ -9,7 +9,11 @@ import Image from "next/image";
 import Thumbnail from "@/components/Thumbnail";
 import { MAX_FILE_SIZE } from "@/constants";
 import { useToast } from "@/hooks/use-toast";
-import { uploadFile } from "@/lib/actions/file.actions";
+import {
+  createFileRecord,
+  getUploadSession,
+} from "@/lib/actions/file.actions";
+import { uploadFileToStorage } from "@/lib/appwrite/browser";
 import { usePathname } from "next/navigation";
 
 interface Props {
@@ -26,6 +30,22 @@ const FileUploader = ({ ownerId, accountId, className }: Props) => {
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
       setFiles(acceptedFiles);
+
+      let session: string;
+
+      try {
+        session = await getUploadSession();
+      } catch {
+        setFiles([]);
+        return toast({
+          description: (
+            <p className="body-2 text-white">
+              Tu sesión expiró. Volvé a iniciar sesión.
+            </p>
+          ),
+          className: "error-toast",
+        });
+      }
 
       const uploadPromises = acceptedFiles.map(async (file) => {
         if (file.size > MAX_FILE_SIZE) {
@@ -45,7 +65,15 @@ const FileUploader = ({ ownerId, accountId, className }: Props) => {
         }
 
         try {
-          await uploadFile({ file, ownerId, accountId, path });
+          const bucketField = await uploadFileToStorage(file, session);
+
+          await createFileRecord({
+            bucketField,
+            ownerId,
+            accountId,
+            path,
+          });
+
           setFiles((prevFiles) =>
             prevFiles.filter((f) => f.name !== file.name),
           );
@@ -54,12 +82,15 @@ const FileUploader = ({ ownerId, accountId, className }: Props) => {
             prevFiles.filter((f) => f.name !== file.name),
           );
 
-          const message =
-            error instanceof Error &&
-            (error.message.includes("Body exceeded") ||
-              error.message.includes("413"))
-              ? "El archivo supera el límite de subida (50 MB)."
-              : "No se pudo subir el archivo. Revisá la consola del servidor.";
+          const errorMessage =
+            error instanceof Error ? error.message.toLowerCase() : "";
+
+          const message = errorMessage.includes("413")
+            ? "El archivo supera el límite de subida (50 MB)."
+            : errorMessage.includes("unauthorized") ||
+                errorMessage.includes("not authorized")
+              ? "No tenés permiso para subir archivos. Revisá los permisos del bucket en Appwrite."
+              : "No se pudo subir el archivo. Revisá la consola del navegador.";
 
           toast({
             description: (

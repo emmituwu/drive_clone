@@ -33,12 +33,14 @@ const UsageSummary = ({ totalSpace }: { totalSpace: TotalSpace }) => {
               {convertFileSize(size) || "0 Bytes"}
             </h4>
             <h5 className="summary-type-title">{title}</h5>
-            {latestDate ? (
-              <FormattedDateTime
-                date={latestDate}
-                className="caption text-center text-light-200"
-              />
-            ) : null}
+            <div className="summary-type-date">
+              {latestDate ? (
+                <FormattedDateTime
+                  date={latestDate}
+                  className="caption text-light-200"
+                />
+              ) : null}
+            </div>
           </div>
         </Link>
       ))}

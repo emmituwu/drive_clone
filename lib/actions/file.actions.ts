@@ -1,7 +1,7 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { ID, Query } from "node-appwrite";
-import { InputFile } from "node-appwrite/file";
 import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/actions/user.actions";
@@ -9,13 +9,13 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { constructFileUrl, getFileType, parseStringify } from "@/lib/utils";
 import type {
+  CreateFileRecordProps,
   DeleteFileProps,
   FileRow,
   FileType,
   GetFilesProps,
   RenameFileProps,
   UpdateFileUsersProps,
-  UploadFileProps,
 } from "@/types";
 
 const handleError = (error: unknown, message: string): never => {
@@ -30,24 +30,34 @@ const handleError = (error: unknown, message: string): never => {
   throw error instanceof Error ? error : new Error(`${message}: ${detail}`);
 };
 
-export const uploadFile = async ({
-  file,
+export const getUploadSession = async () => {
+  const session = (await cookies()).get("appwrite-session");
+
+  if (!session?.value) {
+    throw new Error("User is not authenticated.");
+  }
+
+  return session.value;
+};
+
+export const createFileRecord = async ({
+  bucketField,
   ownerId,
   accountId,
   path,
-}: UploadFileProps) => {
+}: CreateFileRecordProps) => {
   const { storage, tablesDB } = await createAdminClient();
 
   try {
-    const inputFile = InputFile.fromBuffer(
-      Buffer.from(await file.arrayBuffer()),
-      file.name,
-    );
+    const currentUser = await getCurrentUser();
 
-    const bucketFile = await storage.createFile(
+    if (!currentUser || currentUser.$id !== ownerId) {
+      throw new Error("User is not authorized to upload files.");
+    }
+
+    const bucketFile = await storage.getFile(
       appwriteConfig.bucketId,
-      ID.unique(),
-      inputFile,
+      bucketField,
     );
 
     const { type, extension } = getFileType(bucketFile.name);
@@ -72,14 +82,14 @@ export const uploadFile = async ({
         data: fileDocument,
       })
       .catch(async (error: unknown) => {
-        await storage.deleteFile(appwriteConfig.bucketId, bucketFile.$id);
+        await storage.deleteFile(appwriteConfig.bucketId, bucketField);
         handleError(error, "Failed to create file document");
       });
 
     revalidatePath(path);
     return parseStringify(newFile);
   } catch (error) {
-    handleError(error, "Failed to upload file");
+    handleError(error, "Failed to create file record");
   }
 };
 

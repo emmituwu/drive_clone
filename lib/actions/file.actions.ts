@@ -5,7 +5,7 @@ import { InputFile } from "node-appwrite/file";
 import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/actions/user.actions";
-import { createAdminClient, createSessionClient } from "@/lib/appwrite";
+import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { constructFileUrl, getFileType, parseStringify } from "@/lib/utils";
 import type {
@@ -209,7 +209,7 @@ export const deleteFile = async ({
 
 export async function getTotalSpaceUsed() {
   try {
-    const { tablesDB } = await createSessionClient();
+    const { tablesDB } = await createAdminClient();
     const currentUser = await getCurrentUser();
 
     if (!currentUser) throw new Error("User is not authenticated.");
@@ -245,6 +245,16 @@ export async function getTotalSpaceUsed() {
 
     return parseStringify(totalSpace);
   } catch (error) {
-    handleError(error, "Error calculating total space used");
+    console.error("Error calculating total space used:", error);
+
+    return parseStringify({
+      image: { size: 0, latestDate: "" },
+      document: { size: 0, latestDate: "" },
+      video: { size: 0, latestDate: "" },
+      audio: { size: 0, latestDate: "" },
+      other: { size: 0, latestDate: "" },
+      used: 0,
+      all: 2 * 1024 * 1024 * 1024,
+    });
   }
 }

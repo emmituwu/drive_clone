@@ -30,6 +30,8 @@ const chartConfig = {
 
 export const Chart = ({ used = 0 }: { used: number }) => {
   const chartData = [{ storage: used, fill: "white" }];
+  const percentage = used ? calculatePercentage(used) : 0;
+  const endAngle = 90 + Math.max(percentage, 0.01);
 
   return (
     <Card className="chart">
@@ -42,7 +44,7 @@ export const Chart = ({ used = 0 }: { used: number }) => {
           <RadialBarChart
             data={chartData}
             startAngle={90}
-            endAngle={Number(calculatePercentage(used)) + 90}
+            endAngle={endAngle}
             innerRadius={74}
             outerRadius={86}
           >
@@ -82,7 +84,7 @@ export const Chart = ({ used = 0 }: { used: number }) => {
                           y={(viewBox.cy || 0) + 24}
                           className="fill-white/70"
                         >
-                          Space used
+                          Espacio Usado
                         </tspan>
                       </text>
                     );
@@ -94,7 +96,7 @@ export const Chart = ({ used = 0 }: { used: number }) => {
         </ChartContainer>
       </CardContent>
       <CardHeader className="chart-details">
-        <CardTitle className="chart-title">Available Storage</CardTitle>
+        <CardTitle className="chart-title">Espacio Disponible</CardTitle>
         <CardDescription className="chart-description">
           {used ? convertFileSize(used) : "2GB"} / 2GB
         </CardDescription>

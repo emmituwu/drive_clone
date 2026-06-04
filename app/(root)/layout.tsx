@@ -15,14 +15,14 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
   if (!currentUser) redirect("/sign-in");
 
   return (
-    <main className="flex h-screen">
+    <main className="flex h-screen overflow-hidden">
       <Sidebar
         fullName={currentUser.fullName}
         avatar={currentUser.avatar}
         email={currentUser.email}
       />
 
-      <section className="flex h-full flex-1 flex-col">
+      <section className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <MobileNavigation
           ownerId={currentUser.$id}
           accountId={currentUser.accountId}

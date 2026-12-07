@@ -148,16 +148,43 @@ export const getFiles = async ({
   }
 };
 
-export const renameFile = async ({
-  fileId,
-  name,
-  extension,
-  path,
-}: RenameFileProps) => {
+// Busca el archivo en la base y revisa que sea de quien hace el pedido.
+// Sin esto, cualquiera con sesión podía renombrar, compartir o borrar
+// archivos ajenos con solo conocer su id.
+const getOwnedFile = async (fileId: string) => {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) throw new Error("User is not authenticated.");
+
+  const { tablesDB } = await createAdminClient();
+  const file = await tablesDB.getRow<FileRow>({
+    databaseId: appwriteConfig.databaseId,
+    tableId: appwriteConfig.filesCollectionId,
+    rowId: fileId,
+  });
+
+  if (file.owner !== currentUser.$id) {
+    throw new Error("Only the owner can change this file.");
+  }
+
+  return { file, currentUser };
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_SHARED_USERS = 50;
+
+export const renameFile = async ({ fileId, name, path }: RenameFileProps) => {
   const { tablesDB } = await createAdminClient();
 
   try {
-    const newName = `${name}.${extension}`;
+    const { file } = await getOwnedFile(fileId);
+
+    const cleanName = name.trim();
+    if (!cleanName || cleanName.length > 200 || /[\\/]/.test(cleanName)) {
+      throw new Error("Invalid file name.");
+    }
+
+    // la extensión sale de la base, no de lo que manda el navegador
+    const newName = `${cleanName}.${file.extension}`;
     const updatedFile = await tablesDB.updateRow({
       databaseId: appwriteConfig.databaseId,
       tableId: appwriteConfig.filesCollectionId,
@@ -180,11 +207,21 @@ export const updateFileUsers = async ({
   const { tablesDB } = await createAdminClient();
 
   try {
+    const { currentUser } = await getOwnedFile(fileId);
+
+    const users = [
+      ...new Set(emails.map((email) => email.trim())),
+    ].filter((email) => email && email !== currentUser.email);
+
+    if (users.length > MAX_SHARED_USERS || !users.every((e) => EMAIL.test(e))) {
+      throw new Error("Invalid email list.");
+    }
+
     const updatedFile = await tablesDB.updateRow({
       databaseId: appwriteConfig.databaseId,
       tableId: appwriteConfig.filesCollectionId,
       rowId: fileId,
-      data: { users: emails },
+      data: { users },
     });
 
     revalidatePath(path);
@@ -194,21 +231,20 @@ export const updateFileUsers = async ({
   }
 };
 
-export const deleteFile = async ({
-  fileId,
-  bucketField,
-  path,
-}: DeleteFileProps) => {
+export const deleteFile = async ({ fileId, path }: DeleteFileProps) => {
   const { tablesDB, storage } = await createAdminClient();
 
   try {
+    // el archivo a borrar del bucket sale de la base, no del navegador
+    const { file } = await getOwnedFile(fileId);
+
     await tablesDB.deleteRow({
       databaseId: appwriteConfig.databaseId,
       tableId: appwriteConfig.filesCollectionId,
       rowId: fileId,
     });
 
-    await storage.deleteFile(appwriteConfig.bucketId, bucketField);
+    await storage.deleteFile(appwriteConfig.bucketId, file.bucketField);
 
     revalidatePath(path);
     return parseStringify({ status: "success" });

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StoreIt
 
-## Getting Started
+Un clon de Google Drive para subir, organizar y compartir archivos.
 
-First, run the development server:
+**Demo:** https://drive-clone-one-orpin.vercel.app
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Qué hace
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Entrás con un código de un solo uso que llega por mail, sin contraseña.
+- Subís archivos de hasta 50 MB arrastrándolos o eligiéndolos.
+- Los archivos se separan en documentos, imágenes, videos, audio y otros.
+- Podés buscar, ordenar, renombrar, descargar, ver detalles, compartir con otros mails y borrar.
+- El inicio muestra cuánto espacio usás, por tipo de archivo y con un gráfico.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Con qué está hecho
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js (App Router y Server Actions), React, TypeScript, Tailwind CSS, shadcn/ui y Appwrite (autenticación, base de datos y storage).
 
-## Learn More
+## Cómo lo hice
 
-To learn more about Next.js, take a look at the following resources:
+Lo hice como trabajo práctico de la facultad, siguiendo [este tutorial de YouTube](https://www.youtube.com/watch?v=S6SscUTEDLc). Después lo adapté:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Appwrite nuevo.** El tutorial usa la API vieja de *collections*. Lo pasé a la de *TablesDB* y a las versiones actuales de Next.js y React.
+- **Interfaz en español** en las pantallas de ingreso y en los mensajes.
+- **Permisos.** En la versión del tutorial, cualquier persona con sesión podía renombrar, compartir o borrar archivos ajenos si conocía su id. Ahora el servidor busca el archivo en la base y revisa que sea de quien hace el pedido. Además:
+  - la extensión y el archivo a borrar salen de la base, no de lo que manda el navegador;
+  - los mails para compartir se validan;
+  - si una acción no se permite, la app lo avisa.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Todo eso está en `lib/actions/file.actions.ts`.
 
-## Deploy on Vercel
+## Correrlo
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Creá un proyecto en [Appwrite](https://appwrite.io) con:
+   - una base con dos tablas, `users` y `files`;
+   - un bucket para los archivos;
+   - una API key de servidor.
+2. Creá un archivo `.env.local` con:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   NEXT_PUBLIC_APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1
+   NEXT_PUBLIC_APPWRITE_PROJECT_ID=
+   NEXT_PUBLIC_APPWRITE_DATABASE_ID=
+   NEXT_PUBLIC_APPWRITE_USERS_TABLES_ID=
+   NEXT_PUBLIC_APPWRITE_FILES_TABLES_ID=
+   NEXT_PUBLIC_APPWRITE_BUCKET_ID=
+   APPWRITE_API_KEY=
+   ```
+
+3. Instalá y levantá el proyecto:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+   Se abre en http://localhost:3000.

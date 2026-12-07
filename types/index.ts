@@ -30,7 +30,6 @@ export interface GetFilesProps {
 export interface RenameFileProps {
   fileId: string;
   name: string;
-  extension: string;
   path: string;
 }
 
@@ -42,7 +41,6 @@ export interface UpdateFileUsersProps {
 
 export interface DeleteFileProps {
   fileId: string;
-  bucketField: string;
   path: string;
 }
 

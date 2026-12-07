@@ -28,6 +28,7 @@ import {
 import { usePathname } from "next/navigation";
 import { FileDetails, ShareInput } from "@/components/ActionsModalContent";
 import type { ActionType, FileRow } from "@/types";
+import { useToast } from "@/hooks/use-toast";
 
 const ActionDropdown = ({ file }: { file: FileRow }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,6 +39,18 @@ const ActionDropdown = ({ file }: { file: FileRow }) => {
   const [emails, setEmails] = useState<string[]>([]);
 
   const path = usePathname();
+  const { toast } = useToast();
+
+  const showError = () =>
+    toast({
+      description: (
+        <p className="body-2 text-white">
+          No se pudo hacer el cambio. Solo quien subió el archivo puede
+          renombrarlo, compartirlo o borrarlo.
+        </p>
+      ),
+      className: "error-toast",
+    });
 
   const closeAllModals = () => {
     setIsModalOpen(false);
@@ -53,23 +66,16 @@ const ActionDropdown = ({ file }: { file: FileRow }) => {
 
     try {
       if (action.value === "rename") {
-        await renameFile({
-          fileId: file.$id,
-          name,
-          extension: file.extension,
-          path,
-        });
+        await renameFile({ fileId: file.$id, name, path });
       } else if (action.value === "share") {
         await updateFileUsers({ fileId: file.$id, emails, path });
       } else if (action.value === "delete") {
-        await deleteFile({
-          fileId: file.$id,
-          bucketField: file.bucketField,
-          path,
-        });
+        await deleteFile({ fileId: file.$id, path });
       }
 
       closeAllModals();
+    } catch {
+      showError();
     } finally {
       setIsLoading(false);
     }
@@ -78,13 +84,16 @@ const ActionDropdown = ({ file }: { file: FileRow }) => {
   const handleRemoveUser = async (email: string) => {
     const updatedEmails = file.users.filter((e) => e !== email);
 
-    await updateFileUsers({
-      fileId: file.$id,
-      emails: updatedEmails,
-      path,
-    });
-
-    closeAllModals();
+    try {
+      await updateFileUsers({
+        fileId: file.$id,
+        emails: updatedEmails,
+        path,
+      });
+      closeAllModals();
+    } catch {
+      showError();
+    }
   };
 
   const renderDialogContent = () => {
